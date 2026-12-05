@@ -1,0 +1,42 @@
+:root {
+  /* palette — neo-brutalism + red cyber + restrained glass */
+  --bg: #0a0a0c;
+  --bg-soft: #0e0e12;
+  --panel: #131318;
+  --panel-2: #18181f;
+  --panel-3: #1e1e27;
+  --ink: #f5efe6;
+  --ink-dim: #b8b2a6;
+  --ink-mute: #7f7b72;
+  --line: #26262f;
+  --line-strong: #3a3a48;
+  --red: #ff3b3b;
+  --red-soft: #ff6b5e;
+  --red-deep: #b3152b;
+  --red-glow: rgba(255, 59, 59, 0.45);
+  --metal: #8b8b93;
+  --acid: #d7ff3b;
+  --cyan: #37e0d4;
+  --glass: rgba(255, 255, 255, 0.045);
+  --glass-line: rgba(255, 255, 255, 0.1);
+
+  --radius: 6px;
+  --radius-lg: 10px;
+  --shadow-hard: 4px 4px 0 rgba(0, 0, 0, 0.85);
+  --shadow-hard-red: 4px 4px 0 var(--red-deep);
+  --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.55);
+
+  --font-display: 'Segoe UI', 'Helvetica Neue', Arial, system-ui, sans-serif;
+  --font-body: 'Segoe UI', 'Helvetica Neue', Arial, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Consolas, monospace;
+
+  --maxw: 1180px;
+  --nav-h: 68px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ease: linear;
+  }
+}
