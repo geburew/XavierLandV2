@@ -54,12 +54,26 @@ export function ToolForm({ tool, cap }: { tool: ToolRecord; cap: ServerCapabilit
   const [status, setStatus] = useState<Status>('idle');
   const [envelope, setEnvelope] = useState<ToolEnvelope | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
+  const [errorCode, setErrorCode] = useState('');
 
   const winkNeedsSession = tool.slug === 'wink-ai-enhancer' && String(values.action) === 'enhance';
   const disabled =
     (winkNeedsSession && !cap.winkSession) ||
     (tool.slug === 'perchance-image-generator' && !cap.playwright) ||
     (tool.slug === 'remini-video-hd' && !cap.ffmpeg);
+
+  // Distinguish retryable provider/network failures (5xx / network) from
+  // input problems (4xx) so the UI can say what to do.
+  const errorHint = (() => {
+    if (errorStatus === null) return 'Koneksi ke server terputus. Periksa jaringan lalu coba lagi.';
+    if (errorStatus >= 500)
+      return 'Server atau provider sedang bermasalah (HTTP ' + errorStatus + '). Coba lagi dalam beberapa saat.';
+    const suffix = errorCode ? ' — ' + errorCode : '';
+    return (
+      'Permintaan tidak diproses (HTTP ' + errorStatus + suffix + '). Periksa input Anda lalu coba lagi.'
+    );
+  })();
 
   const stageLabel = availabilityLabel(tool);
   const banner = stageLabel ? (
@@ -99,10 +113,11 @@ export function ToolForm({ tool, cap }: { tool: ToolRecord; cap: ServerCapabilit
     ];
   }, [status]);
 
-  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function run(): Promise<void> {
     setEnvelope(null);
     setErrorMsg('');
+    setErrorCode('');
+    setErrorStatus(null);
     setStatus('sending');
 
     const fd = new FormData();
@@ -122,19 +137,25 @@ export function ToolForm({ tool, cap }: { tool: ToolRecord; cap: ServerCapabilit
       const res = await fetch(`/api/tools/${tool.slug}`, { method: 'POST', body: fd });
       const data = (await res.json()) as ToolEnvelope;
       if (!res.ok) {
-        const msg = data?.message ?? `Permintaan gagal (status ${res.status}).`;
-        setErrorMsg(msg);
+        const code = (data?.data as { code?: string } | null)?.code ?? '';
+        setErrorCode(code);
+        setErrorStatus(res.status);
+        setErrorMsg(data?.message ?? `Permintaan gagal (status ${res.status}).`);
         setStatus('error');
         return;
       }
       setEnvelope(data);
       setStatus('result');
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error && err.message ? err.message : 'Koneksi ke server terputus. Coba lagi.',
-      );
+      setErrorStatus(0);
+      setErrorMsg(err instanceof Error && err.message ? err.message : 'Koneksi ke server terputus. Coba lagi.');
       setStatus('error');
     }
+  }
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    await run();
   }
 
   return (
@@ -243,7 +264,19 @@ export function ToolForm({ tool, cap }: { tool: ToolRecord; cap: ServerCapabilit
       {status === 'error' && (
         <div className="notice notice--error" role="alert">
           <span aria-hidden="true">✕</span>
-          <span>{errorMsg}</span>
+          <span className="tool-form__error-body">
+            <span>{errorMsg}</span>
+            <span className="tool-form__error-hint">{errorHint}</span>
+            <span className="tool-form__error-actions">
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => void run()}
+              >
+                Coba Lagi
+              </button>
+            </span>
+          </span>
         </div>
       )}
 

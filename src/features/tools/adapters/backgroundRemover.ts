@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { callBridge, ToolError } from '@/server/execution/executor';
+import { runtimeFacts } from '@/server/execution/dependency-check';
 import {
   firstFile,
   registerExisting,
@@ -13,6 +14,16 @@ const sourceFile = 'scrape-removebg.js';
 
 async function run(ctx: AdapterContext): Promise<AdapterOutput> {
   const file = firstFile(ctx);
+  // The source resolves a local ONNX runtime (onnxruntime-node preferred,
+  // onnxruntime-web fallback). Without either it throws MODULE_NOT_FOUND;
+  // fail fast with an actionable message instead of a raw stack.
+  if (!runtimeFacts().onnxRuntime) {
+    throw new ToolError(
+      'Background Remover butuh runtime ONNX (onnxruntime-node atau onnxruntime-web) yang belum terpasang di server. ' +
+        'Pasang salah satunya (mis. `npm i onnxruntime-web`) lalu coba lagi, atau gunakan tool lain.',
+      'MISSING_DEPENDENCY',
+    );
+  }
   const model = str(ctx, 'model') === 'full' ? 'full' : 'lite';
   const saveTo = path.join(ctx.workdir, 'removed-background.png');
   const previewTo = path.join(ctx.workdir, 'removed-background-preview.png');

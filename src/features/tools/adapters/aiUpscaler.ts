@@ -20,8 +20,11 @@ async function run(ctx: AdapterContext): Promise<AdapterOutput> {
   const result = (await callBridge({
     sourceFile,
     exportName: 'analyze',
+    // The source's `load()` accepts a plain filesystem path (it does
+    // `path.resolve(source)`), a Buffer, or { buffer/base64 }. It does NOT
+    // accept { path } — that would stringify to "[object Object]".
     callArgs: [
-      { path: file.absPath, filename: file.name },
+      file.absPath,
       { type, model, scale, write: true, out: path.join(ctx.workdir, 'result.json') },
     ],
     cwd: ctx.workdir,

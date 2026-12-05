@@ -19,6 +19,26 @@ describe('adapter wiring', () => {
     }
   });
 
+  test('ai-upscaler passes a filesystem path string (not an object) to the source', async () => {
+    // The source's load() accepts a path string / Buffer / {buffer,base64},
+    // but NOT { path }. Passing an object stringifies to "[object Object]".
+    const code = await readFile(
+      path.join(ADAPTERS_DIR, 'aiUpscaler.ts'),
+      'utf8',
+    );
+    expect(code).toMatch(/callArgs:\s*\[\s*file\.absPath/);
+    expect(code).not.toMatch(/path:\s*file\.absPath/);
+  });
+
+  test('background-remover fails fast with MISSING_DEPENDENCY when no ONNX runtime', async () => {
+    const code = await readFile(
+      path.join(ADAPTERS_DIR, 'backgroundRemover.ts'),
+      'utf8',
+    );
+    expect(code).toMatch(/MISSING_DEPENDENCY/);
+    expect(code).toMatch(/onnxRuntime/);
+  });
+
   test('no adapter references more than one original scraper file', async () => {
     const files = (await readdir(ADAPTERS_DIR)).filter(
       (f) => f.endsWith('.ts') && f !== 'index.ts' && f !== '_shared.ts',
